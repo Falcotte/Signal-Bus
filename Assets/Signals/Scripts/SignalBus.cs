@@ -49,12 +49,7 @@ namespace AngryKoala.Signals
                 throw new ArgumentNullException(nameof(callback));
             }
 
-            SubscriberCollection<TSignal> collection = GetOrCreateCollection<TSignal>();
-
-            if (collection.Add(callback, isOneShot: false) && collection.TryGetRetained(out TSignal signal))
-            {
-                collection.Invoke(callback, signal);
-            }
+            GetOrCreateCollection<TSignal>().AddWithRetained(callback);
         }
 
         public static void Unsubscribe<TSignal>(Action<TSignal> callback) where TSignal : ISignal
