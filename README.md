@@ -18,7 +18,7 @@ A static, typed publish and subscribe bus for Unity. A system publishes a signal
 Add the package to the project's `Packages/manifest.json`:
 
 ```json
-"com.angrykoala.signals": "https://github.com/Falcotte/Signal-Bus.git?path=/Assets/Signals#v2.0.0"
+"com.angrykoala.signals": "https://github.com/Falcotte/Signal-Bus.git?path=/Assets/Signals#v2.0.1"
 ```
 
 Unity does not resolve git dependencies between packages. Each AngryKoala module must be listed in the project's own `manifest.json`.
