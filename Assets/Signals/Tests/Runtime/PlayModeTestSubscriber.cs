@@ -12,6 +12,11 @@ namespace AngryKoala.Signals.Tests
             SignalBus.Subscribe<PlayModeTestSignal>(HandleSignal);
         }
 
+        public void SubscribeWithRetained()
+        {
+            SignalBus.SubscribeWithRetained<PlayModeTestSignal>(HandleSignal);
+        }
+
         private void HandleSignal(PlayModeTestSignal signal)
         {
             _callCount++;

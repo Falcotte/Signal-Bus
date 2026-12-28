@@ -70,6 +70,31 @@ namespace AngryKoala.Signals.Tests
         }
 
         [UnityTest]
+        public IEnumerator SubscribeWithRetained_RemovesDestroyedSubscriberBeforeReplay()
+        {
+            SignalBus.PublishRetained(new PlayModeTestSignal());
+            PlayModeTestSubscriber destroyedSubscriber = Create();
+            PlayModeTestSubscriber subscriber = Create();
+            Object.Destroy(destroyedSubscriber.gameObject);
+            yield return null;
+
+            LogAssert.Expect(LogType.Warning, new Regex(nameof(PlayModeTestSubscriber)));
+            destroyedSubscriber.SubscribeWithRetained();
+            subscriber.SubscribeWithRetained();
+
+            var collections = new List<ISubscriberCollection>();
+            SignalBus.GetCollections(collections);
+            Assert.That(collections.Find(collection => collection.SignalType == typeof(PlayModeTestSignal)).Count,
+                Is.EqualTo(1));
+            Assert.That(destroyedSubscriber.CallCount, Is.Zero);
+            Assert.That(subscriber.CallCount, Is.EqualTo(1));
+
+            SignalBus.Publish(new PlayModeTestSignal());
+            Assert.That(subscriber.CallCount, Is.EqualTo(2));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
         public IEnumerator Publish_DoesNotAllocate_WithComponentSubscriber()
         {
             var signal = new PlayModeTestSignal();

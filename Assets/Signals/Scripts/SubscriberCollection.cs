@@ -40,6 +40,15 @@ namespace AngryKoala.Signals
             return true;
         }
 
+        public void AddWithRetained(Action<TSignal> callback)
+        {
+            if (Add(callback, isOneShot: false) && _hasRetainedSignal &&
+                !RemoveDestroyedSubscriber(_subscriptions.Count - 1, callback))
+            {
+                Invoke(callback, _retainedSignal);
+            }
+        }
+
         public void Remove(Action<TSignal> callback)
         {
             int index = IndexOf(callback);
@@ -93,11 +102,8 @@ namespace AngryKoala.Signals
                         continue;
                     }
 
-                    if (callback.Target is Object unityTarget && unityTarget == null)
+                    if (RemoveDestroyedSubscriber(i, callback))
                     {
-                        RemoveAt(i);
-                        Debug.LogWarning(
-                            $"{GetSubscriberName(callback)} was subscribed to {typeof(TSignal).Name} on a destroyed object and has been removed. Unsubscribe in OnDisable or OnDestroy.");
                         continue;
                     }
 
@@ -121,7 +127,20 @@ namespace AngryKoala.Signals
             }
         }
 
-        public void Invoke(Action<TSignal> callback, TSignal signal)
+        private bool RemoveDestroyedSubscriber(int index, Action<TSignal> callback)
+        {
+            if (callback.Target is not Object unityTarget || unityTarget != null)
+            {
+                return false;
+            }
+
+            RemoveAt(index);
+            Debug.LogWarning(
+                $"{GetSubscriberName(callback)} was subscribed to {typeof(TSignal).Name} on a destroyed object and has been removed. Unsubscribe in OnDisable or OnDestroy.");
+            return true;
+        }
+
+        private static void Invoke(Action<TSignal> callback, TSignal signal)
         {
             try
             {
