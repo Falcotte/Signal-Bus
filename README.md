@@ -13,6 +13,12 @@ A static, typed publish and subscribe bus for Unity. A system publishes a signal
 - Per-frame data flow.
 - Request and response. A publisher gets no reply from its subscribers.
 
+## Requirements
+
+- Unity 6000.3 or later, as declared in `package.json`.
+- No other AngryKoala modules and no UPM packages.
+- Tests need `com.unity.test-framework`.
+
 ## Install
 
 Add the package to the project's `Packages/manifest.json`:
@@ -23,7 +29,9 @@ Add the package to the project's `Packages/manifest.json`:
 
 Unity does not resolve git dependencies between packages. Each AngryKoala module must be listed in the project's own `manifest.json`.
 
-Minimum Unity version: 6000.3 (from `package.json`). Developed and tested on Unity 6000.6.
+## Scene setup
+
+`SignalBus` is static and needs no scene object. Reference `AngryKoala.Signals` in the assemblies that define, publish or receive signals.
 
 ## Public interface
 
@@ -155,21 +163,25 @@ if (SignalBus.TryGetRetained(out DataSignals.DataLoadedSignal signal))
 }
 ```
 
-## Rules
+<a id="rules"></a>
+
+## Lifecycle
 
 - A signal is a `readonly struct` that implements `ISignal`. Name it with the `Signal` suffix.
 - Subscribe in `OnEnable` and unsubscribe in `OnDisable` with `UnsubscribeAll(this)`. Use `Clear` and `ClearAll` only in tests.
 - A subscriber added during a publish is first called by the next publish of that signal.
 - A subscriber removed during a publish is not called in that publish.
 - A publish may run inside a handler. The nested publish reaches every subscriber, and the outer publish carries on.
-- Subscribing the same handler twice is ignored and logs a warning. Each lambda is a new delegate, so keep a reference to a handler if you need to unsubscribe it later.
-- A subscriber on a destroyed Unity object is removed when a publish reaches it, and a warning is logged. This applies only when the handler's target is that Unity object. A lambda that captures local variables has no Unity target, so it is not detected and is kept.
-- An exception in one subscriber is logged and the other subscribers still run. The immediate call made by `SubscribeWithRetained` is handled the same way.
 - Publishing allocates nothing.
 - **Retained signals are only for signals that say what is true now**, such as "data is loaded" or "the game is in this state". Do not use them for events, such as "a player died", which happened once. A retained event is replayed to every subscriber that arrives later, long after it happened.
 - `Clear<T>` keeps the retained signal of type `T`. `ClearAll` removes subscribers and retained signals.
 - The bus's state is reset at the start of every Play session, so it works with domain reload disabled.
-- Tests call `SignalBus.ClearAll()` in setup and teardown, so one test does not leave subscribers for the next.
+
+## Errors
+
+- Subscribing the same handler twice is ignored and logs a warning. Each lambda is a new delegate, so keep a reference to a handler if you need to unsubscribe it later.
+- A subscriber on a destroyed Unity object is removed when a publish reaches it, and a warning is logged. This applies only when the handler's target is that Unity object. A lambda that captures local variables has no Unity target, so it is not detected and is kept.
+- An exception in one subscriber is logged and the other subscribers still run. The immediate call made by `SubscribeWithRetained` is handled the same way.
 
 ## Signal Bus Inspector
 
@@ -182,8 +194,10 @@ The window has two panels:
 
 The toolbar has Refresh and an Auto-refresh toggle. Auto-refresh is on by default and refreshes every 0.5 seconds. The window shows subscriptions in the running game, so use it in Play Mode.
 
-## Requirements
+## Tests
 
-- Unity 6000.3 or later.
-- No other AngryKoala modules and no UPM packages.
-- Tests need `com.unity.test-framework`.
+For a Git package install, include `com.angrykoala.signals` in `testables` in the project manifest. Run `SignalBusTests` in Edit Mode and `SignalBusPlayModeTests` in Play Mode. Call `SignalBus.ClearAll()` in setup and teardown to isolate subscribers and retained values.
+
+## Verified platforms
+
+The Game Development Template uses this package in the Unity 6000.6.4f1 Editor. Device behavior is unverified.
